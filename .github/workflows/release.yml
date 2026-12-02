@@ -38,7 +38,7 @@ jobs:
         run: |
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
-          ./gradlew --no-daemon test bootJar
+          ./gradlew --no-daemon clean test bootJar
 
       - name: Set lowercase image name
         id: image
@@ -60,6 +60,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./app
+          target: release
           push: true
           tags: |
             ${{ steps.image.outputs.name }}:${{ github.ref_name }}

@@ -18,7 +18,7 @@ RUN jlink \
     --compress=2 \
     --output /opt/java/runtime
 
-FROM alpine:3.24
+FROM alpine:3.24 AS runtime
 
 ENV JAVA_HOME=/opt/java/openjdk
 ENV PATH="${JAVA_HOME}/bin:${PATH}"
@@ -30,8 +30,6 @@ RUN apk add --no-cache libstdc++ zlib ca-certificates \
 
 COPY --from=runtime-builder /opt/java/runtime /opt/java/openjdk
 
-COPY --from=builder /workspace/build/libs/shoplite.jar /app/shoplite.jar
-
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}
 
@@ -40,3 +38,11 @@ USER shop
 EXPOSE 8080
 
 ENTRYPOINT ["java", "-jar", "/app/shoplite.jar"]
+
+# CI: đóng gói đúng JAR đã build/test trên runner, không tải lại dependency Gradle.
+FROM runtime AS release
+COPY --chown=shop:shop build/libs/shoplite.jar /app/shoplite.jar
+
+# Mặc định: vẫn build độc lập từ source cho Docker Compose và docker build local.
+FROM runtime AS final
+COPY --from=builder --chown=shop:shop /workspace/build/libs/shoplite.jar /app/shoplite.jar

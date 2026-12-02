@@ -12,6 +12,8 @@ Repository: https://github.com/danhgianangluc-2/HCM-KS24-CNTT1_DevOps_DanhGiaNan
 
 ## Pha 2 (được dùng AI)
 
+**Cập nhật sau phát hành release-1:** chủ bài đã commit/push `6639c35` và tag `release-1`. CI xanh nhưng Release image thất bại do Maven Central HTTP 429 trong Docker build. Các số liệu ban đầu bên dưới được giữ làm lịch sử; xem mục **Sự cố phát hành release-1 và bản sửa chuẩn bị release-2** ở cuối báo cáo để biết kết quả điều tra và bản sửa mới nhất. Không tái tạo hoặc di chuyển release-1.
+
 Ngày thực hiện phiên hỗ trợ: 02/12/2026 (Asia/Saigon). Các timestamp có hậu tố `Z` hoặc `UTC` bên dưới được giữ nguyên từ Docker/Gradle.
 
 Phạm vi: triển khai Junior và cả bốn mục Junior+. Không sửa Java, test, `.devcontainer`, `intern/site`, root Compose hoặc CI. Chỉ sửa Dockerfile chung vì yêu cầu image cuối không quá 300 MB. Không commit, push, tạo Git tag hoặc thay đổi lịch sử Git.
@@ -45,7 +47,7 @@ Log gốc được giữ cục bộ tại `junior/before-fix.log`, log sau sửa
 
 ### Pipeline phát hành (release.yml): lỗi đã sửa
 
-Các lỗi sau được phát hiện bằng cách đọc workflow và đối chiếu cấu trúc repository. Chưa có run release trên GitHub trong phiên này, do chủ bài yêu cầu không push hoặc tạo tag. Không có log GHCR thất bại thực tế để trích dẫn.
+Các lỗi sau được phát hiện trong lần khảo sát trước release-1 bằng cách đọc workflow và đối chiếu cấu trúc repository. Sau đó chủ bài đã tự push tag và cung cấp run thất bại; log và nguyên nhân thực tế của run đó được bổ sung ở cuối báo cáo. AI không thực hiện push hoặc tạo tag.
 
 | # | Hiện tượng/cấu hình ban đầu | Nguyên nhân | Sửa tại `.github/workflows/release.yml` | Kiểm chứng thực tế |
 |---|---|---|---|---|
@@ -122,14 +124,14 @@ PASS dưới đây chỉ ghi khi đã có bằng chứng tương ứng. NOT VERI
 | DO-J2: API 200, health UP và db UP qua 8080 | PASS | HTTP qua Nginx đạt; database=PostgreSQL. |
 | DO-J3: healthcheck db/app, cả hai healthy | PASS | Cấu hình healthcheck và inspect đều xác nhận. |
 | DO-J4: app chờ db, không restart | PASS | Volume mới, SQL TCP trước app start, không lỗi kết nối, RestartCount=0. |
-| DO-J5: pipeline xanh trên tag release-* | NOT VERIFIED | Workflow đã sửa, actionlint và build/test local đạt; chưa push tag theo chỉ dẫn của chủ bài. |
+| DO-J5: pipeline xanh trên tag release-* | FAIL | Run release-1 `46829958052` tại commit `6639c35` thất bại ở Build and push; đã có bản sửa local, chờ chủ bài phát hành release-2. |
 | DO-J6: image GHCR công khai, kéo chạy được | NOT VERIFIED | Chưa publish/chuyển Public/pull ẩn danh; image local chạy độc lập đạt. |
 | DO-JA1: chỉ proxy publish port, restart policy | PASS | app/db không PortBindings; cả ba unless-stopped. |
 | DO-JA2: giới hạn memory app | PASS | mem_limit=512m, inspect Memory=536870912. |
 | DO-JA3: chỉ push khi test xanh, có latest | NOT VERIFIED | Đã cấu hình test trước push và cả hai tags; chưa có run/push thật để xác minh end-to-end. |
 | DO-JA4: version image phát hành đúng tag | NOT VERIFIED | Image ứng viên local build APP_VERSION=release-1 trả release-1; cần kiểm tra lại image pull từ GHCR sau phát hành. |
 
-Tổng hiện tại: **6 PASS, 0 FAIL, 4 NOT VERIFIED**. Chưa tuyên bố đạt Junior/Junior+ hoặc 10/10. Để chốt level còn cần chủ bài xác nhận Fresher tự làm đạt ở mốc 1, hoàn tất phát hành và bổ sung bằng chứng GitHub/GHCR.
+Tổng theo bằng chứng hiện có: **6 PASS, 1 FAIL, 3 NOT VERIFIED**. Chưa tuyên bố đạt Junior/Junior+ hoặc 10/10. DO-J5 phản ánh run release-1 đã quan sát, chưa có run release-2 để xác nhận bản sửa. Để chốt level còn cần chủ bài xác nhận Fresher tự làm đạt ở mốc 1, hoàn tất phát hành và bổ sung bằng chứng GitHub/GHCR.
 
 ### Các vấn đề Intern/Fresher báo cáo riêng
 
@@ -149,10 +151,11 @@ Tổng hiện tại: **6 PASS, 0 FAIL, 4 NOT VERIFIED**. Chưa tuyên bố đạ
 | 4 | Sửa release pipeline, dùng GITHUB_TOKEN, hai tag và APP_VERSION. | Tag trigger, Java 17, đường dẫn app, packages:write, lowercase owner, ancestry guard, test trước push, release/latest và version build arg. | Đã triển khai, actionlint và build/test local đạt; chưa phát hành thật. Chờ chủ bài review và tự push/tag. |
 | 5 | Kiểm tra image cuối không quá 300 MB. | Không dựa riêng vào con số inspect nhỏ hơn; dùng jlink và Alpine để giảm runtime. | AI đã sửa Dockerfile vì yêu cầu giới hạn image; đo còn 212 MB, kiểm tra PostgreSQL và H2 đạt. Chờ chủ bài quyết định giữ/sửa/bỏ sau review. |
 | 6 | Cung cấp rubric chính thức DO-J1–DO-J6/DO-JA1–DO-JA4, yêu cầu tiếp tục tới khi xong và không bịa kết quả. | Đối chiếu đúng từng mã; tách PASS local và NOT VERIFIED GitHub/GHCR, không tự nhận 10/10. | Chủ bài đã cung cấp rubric và xác nhận mục tiêu kỹ thuật 10/10; chưa xác nhận kết quả cuối hoặc các thay đổi cụ thể. |
+| 7 | Release image thất bại ở commit 6639c35/tag release-1; yêu cầu đọc log, đối chiếu source, build không cache, sửa nguyên nhân và chuẩn bị release-2. | Sau khi API log trả 403, yêu cầu log Gradle chi tiết; chủ bài đã cung cấp log HTTP 429. Sửa release đóng gói đúng JAR đã qua clean/test/build trên runner, giữ target mặc định build source, mở ngoại lệ .dockerignore chỉ cho JAR cần thiết. Không đổi dependency, không thêm mirror/retry tùy tiện hoặc bỏ test. | AI đã triển khai theo phạm vi được giao và kiểm thử local; chưa có xác nhận chủ bài review/chấp nhận bản sửa mới. Chủ bài tự commit/push/tag release-2 sau review; release-1 giữ nguyên. |
 
 Nhật ký này ghi công việc được AI hỗ trợ trong Pha 2. Không tự tích các ô Pha 1, không ghi thay chủ bài rằng đã tự làm, review hoặc chấp nhận. Chủ bài cần điền họ tên/mã sinh viên/lớp và cập nhật cột quyết định sau khi kiểm tra diff.
 
-### Bàn giao: file thay đổi và trạng thái local
+### Bàn giao lần triển khai trước release-1
 
 Các file sửa để nộp: `junior/docker-compose.yml`, `junior/nginx/default.conf`, `junior/.env.example`, `.github/workflows/release.yml`, `app/Dockerfile`, `bai_lam.md`. Không thêm file source/test. File tạo cục bộ được bỏ qua: `junior/.env`, hai log kiểm chứng và các output Gradle. Không sửa root `.env`.
 
@@ -170,7 +173,7 @@ Tham khảo cấu hình quyền và package theo [GitHub: publish Docker images]
 
 ### Lệnh Git để chủ bài tự nộp, đúng thứ tự (Git Bash, từ gốc repo)
 
-Các lệnh dưới là hướng dẫn, AI chưa thực hiện. Hiện đang ở main; kiểm tra lại trước khi commit. Không dùng `git add .`, tránh thêm file ngoài phạm vi. Tại thời điểm kiểm tra chưa có release tag; nếu sau này `release-1` đã tồn tại thì dùng tên mới và đổi cả lệnh kiểm chứng tương ứng, không ghi đè tag.
+Các lệnh dưới là hướng dẫn, AI chưa thực hiện. Hiện đang ở main; kiểm tra lại trước khi commit. Không dùng `git add .`, tránh thêm file ngoài phạm vi. Tag release-1 đã tồn tại và phải giữ nguyên. Dùng release-2 cho bản sửa; nếu release-2 đã tồn tại thì chọn tên mới, không ghi đè tag.
 
 ```bash
 git branch --show-current
@@ -178,10 +181,10 @@ git status --short
 git diff --check
 git diff
 git ls-files -- .env junior/.env
-git add .github/workflows/release.yml app/Dockerfile junior/docker-compose.yml junior/nginx/default.conf junior/.env.example bai_lam.md
+git add .github/workflows/release.yml app/Dockerfile app/.dockerignore bai_lam.md
 git diff --cached --check
 git diff --cached --name-only
-git commit -m "fix: complete Junior production stack and release pipeline"
+git commit -m "fix: package tested jar for release image"
 git push origin main
 ```
 
@@ -189,8 +192,7 @@ Chờ CI của commit mới xanh. Nếu push bị từ chối vì main đã thay
 
 ```bash
 git fetch origin main
-git merge-base --is-ancestor HEAD origin/main && git tag -a release-1 -m "ShopLite Junior release-1"
-git push origin release-1
+git merge-base --is-ancestor HEAD origin/main && git tag -a release-2 -m "ShopLite Junior release-2" && git push origin release-2
 ```
 
 Chỉ push tag nếu lệnh ancestry và tạo tag phía trước thành công. Khi cần bổ sung bằng chứng sau phát hành, dùng commit báo cáo mới trên main; không di chuyển tag đã phát hành.
@@ -201,9 +203,9 @@ Git Bash, từ gốc repo. Dùng thư mục Docker config tạm rỗng để ki�
 
 ```bash
 anon_config="$(cygpath -w "$(mktemp -d)")"
-docker --config "$anon_config" pull ghcr.io/danhgianangluc-2/shoplite-km:release-1
+docker --config "$anon_config" pull ghcr.io/danhgianangluc-2/shoplite-km:release-2
 docker --config "$anon_config" pull ghcr.io/danhgianangluc-2/shoplite-km:latest
-docker image inspect ghcr.io/danhgianangluc-2/shoplite-km:release-1 --format '{{.Id}}'
+docker image inspect ghcr.io/danhgianangluc-2/shoplite-km:release-2 --format '{{.Id}}'
 docker image inspect ghcr.io/danhgianangluc-2/shoplite-km:latest --format '{{.Id}}'
 ```
 
@@ -211,7 +213,7 @@ docker image inspect ghcr.io/danhgianangluc-2/shoplite-km:latest --format '{{.Id
 
 ```bash
 docker compose -f junior/docker-compose.yml stop proxy
-docker run --rm -e SPRING_PROFILES_ACTIVE=local -p 8080:8080 ghcr.io/danhgianangluc-2/shoplite-km:release-1
+docker run --rm -e SPRING_PROFILES_ACTIVE=local -p 8080:8080 ghcr.io/danhgianangluc-2/shoplite-km:release-2
 ```
 
 Mở Git Bash thứ hai và đợi app start, sau đó:
@@ -222,10 +224,72 @@ curl --fail-with-body http://localhost:8080/actuator/health
 curl --fail-with-body http://localhost:8080/api/version
 ```
 
-Kết quả cần quan sát, **chưa phải kết quả đã chạy trên GHCR**: products HTTP 200; health/db UP với H2; version `{"version":"release-1"}` mà không truyền APP_VERSION lúc run. Nhấn Ctrl+C ở cửa sổ docker run rồi khôi phục proxy:
+Kết quả cần quan sát, **chưa phải kết quả đã chạy trên GHCR**: products HTTP 200; health/db UP với H2; version `{"version":"release-2"}` mà không truyền APP_VERSION lúc run. Nhấn Ctrl+C ở cửa sổ docker run rồi khôi phục proxy:
 
 ```bash
 docker compose -f junior/docker-compose.yml up -d proxy
 ```
 
 Lưu URL workflow xanh, package Public, kết quả pull ẩn danh, hai tag và version thực tế vào báo cáo để hoàn tất 10/10 tiêu chí. Nếu thiếu quyền package hoặc workflow bị policy chặn, ghi đúng lỗi thực tế và giữ tiêu chí liên quan là NOT VERIFIED/FAIL theo kết quả quan sát.
+
+### Sự cố phát hành release-1 và bản sửa chuẩn bị release-2
+
+**Bằng chứng GitHub thực tế.** Chủ bài cung cấp [run 46829958052](https://github.com/danhgianangluc-2/HCM-KS24-CNTT1_DevOps_DanhGiaNangLuc/actions/runs/46829958052) và [job 143284261473](https://github.com/danhgianangluc-2/HCM-KS24-CNTT1_DevOps_DanhGiaNangLuc/actions/runs/46829958052/job/143284261473). GitHub API xác nhận run này dùng commit `6639c35ecc33da94dbb788dba1fb693918b558b2`, ref release-1, conclusion=failure. API jobs xác nhận ancestry guard, Setup JDK 17, Test and build application và Login GHCR đều success; Build and push failure. [CI run 46829904844](https://github.com/danhgianangluc-2/HCM-KS24-CNTT1_DevOps_DanhGiaNangLuc/actions/runs/46829904844) tại cùng SHA là success.
+
+Máy không có `gh` trong PATH hoặc thư mục cài đặt chuẩn; không chạy được `gh run view ... --log-failed`. API tải job log trả HTTP 403 với message `Must have admin rights to Repository.` AI đã yêu cầu log chi tiết thay vì kết luận sớm; chủ bài đã dán đầy đủ phần Build and push. Trích đúng log chủ bài cung cấp:
+
+```text
+#18 10.04 FAILURE: Build failed with an exception.
+#18 10.04 * What went wrong:
+#18 10.04 A problem occurred configuring root project 'shoplite'.
+#18 10.04 > Could not resolve all artifacts for configuration ':classpath'.
+#18 10.04    > Could not resolve org.springframework.boot:spring-boot-buildpack-platform:3.3.5.
+#18 10.04             > Could not GET 'https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-buildpack-platform/3.3.5/spring-boot-buildpack-platform-3.3.5.pom'. Received status code 429 from server: Too Many Requests
+#18 10.05 BUILD FAILED in 9s
+```
+
+Các dependency khác cùng bị 429: `spring-boot-loader-tools:3.3.5`, `commons-compress:1.25.0`, `spring-core:6.1.14`. Wrapper đã tải Gradle và chạy đến bước cấu hình project; `exit code: 1` ở Dockerfile dòng 7 chỉ là lỗi tổng kết sau khi Gradle không tải được POM.
+
+**Nguyên nhân và khác biệt local/CI.** Maven Central giới hạn lượt truy cập của request từ môi trường build GitHub. Pipeline cũ chạy `test bootJar` thành công trên runner rồi build lại JAR trong stage `gradle:8.10.2-jdk17`, với Gradle user home/cache riêng không tự nhận cache từ actions/setup-java. Bước Docker vì thế phải resolve/tải lại plugin dependencies và gặp 429. Không có bằng chứng source sai, Wrapper thiếu, Java không tương thích hoặc lỗi GHCR token gây ra lần thất bại này.
+
+Local trước đó có một số Docker layer được cache; tuy nhiên lần điều tra này build `--no-cache` từ source commit cũ vẫn thành công. Vì vậy không kết luận rằng chỉ cache mới làm local chạy được: việc có bị 429 phụ thuộc đường mạng/thời điểm/request thực tế. Cả ba base image digest trong log GitHub trùng digest local: Gradle `c2900027...e748`, Temurin `c4ca466f...e873`, Alpine `f59abe65...71bf`. Không xác định được egress IP hoặc quota cụ thể của runner từ log hiện có. [Sonatype giải thích 429 và cách giảm lượt tải lặp](https://central.sonatype.org/faq/429-error/).
+
+`docker pull ...:release-1` bị denied là hiện tượng do chủ bài báo. Run này thất bại trước khi xuất/push image nên không chứng minh tag image release-1 đã được publish. Riêng thông báo denied không đủ phân biệt image chưa tồn tại, package private hay thiếu quyền; không tự suy ra token GHCR sai, nhất là bước Login GHCR đã success.
+
+**Đối chiếu source.** Đầu phiên: main/HEAD=`6639c35`, working tree sạch. Đọc cả Dockerfile, .dockerignore, build.gradle, settings.gradle, gradlew và gradle/wrapper. `gradle-wrapper.jar` có trong Git, SHA-256 `7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172`; gradlew có mode `100755`. Các file build khớp blob commit sau khi chuẩn hóa CRLF/LF. Wrapper/properties local có CRLF, commit có LF; Dockerfile xử lý CRLF trước khi chạy wrapper. Không có file build chưa commit ngoài các output bị ignore. .dockerignore cũ loại `.gradle` và `build`, vì vậy Gradle cache/JAR local không được COPY vào Docker stage cũ.
+
+Đã xuất archive sạch từ commit cũ và build với `--no-cache`: image `shoplite-release-repro:6639c35`, exit=0, Gradle BUILD SUCCESSFUL in 1m 51s, 4 task thực thi. Archive đầu dùng line endings checkout Windows, được Dockerfile chuẩn hóa wrapper. Đã tạo thêm snapshot bằng `git -c core.autocrlf=false archive`: so từng file với `git show 6639c35:<path>`, đủ 31 file, không khác byte nào. Không đổi nhánh/reset/stash; không dùng file cache hoặc JAR bị ignore để bổ sung source thiếu. Snapshot nằm trong `app/.gradle/release-investigation/6639c35-lf` và không được commit. Lỗi 429 của GitHub không tái hiện tại local trong lần kiểm tra này.
+
+**Bản sửa có căn cứ (3 file cấu hình và báo cáo).**
+
+- `app/Dockerfile`: tách stage runtime dùng chung; thêm target `release` chỉ COPY `build/libs/shoplite.jar` đã tạo/test trên runner. Target cuối `final` vẫn build source bằng Gradle để giữ cách dùng Docker Compose và lệnh build thông thường. Hai target cùng runtime, user shop, ENTRYPOINT và ARG/ENV APP_VERSION. COPY đặt ownership shop.
+- `app/.dockerignore`: mở ngoại lệ chỉ cho `build/libs/shoplite.jar`; vẫn loại Gradle cache, test reports, classes và các output khác. JAR vẫn không được Git theo dõi.
+- `.github/workflows/release.yml`: `clean test bootJar` bắt buộc thành công trước push; build-push chọn `target: release` và context đường dẫn `./app` để nhận JAR runner vừa tạo. Giữ tag trigger, main ancestry guard, Java 17, GITHUB_TOKEN, packages:write, lowercase image, release/latest và build arg APP_VERSION.
+- `bai_lam.md`: bổ sung log/nguyên nhân/thử nghiệm/nhật ký AI, cập nhật DO-J5 thành FAIL theo run đã quan sát, chuyển hướng dẫn nộp và kiểm tra image sang release-2.
+
+BuildKit chỉ dựng các stage phụ thuộc target đã chọn, vì vậy target release không chạy stage Gradle builder; xem [Docker multi-stage builds](https://docs.docker.com/build/building/multi-stage/). Đây là thay đổi luồng đóng gói artifact đã test, không bỏ test hoặc đổi dependency để lách lỗi. Không thêm mirror, không retry dồn dập, không sửa Java/test/Wrapper/build.gradle. Bản sửa loại bỏ lượt tải Maven thứ hai trong Docker release; bước test/build trên runner vẫn cần truy cập repository khi dependency chưa được cache, nên không tuyên bố mọi lỗi mạng/429 bên ngoài đã được loại trừ.
+
+**Kiểm chứng mới sau sửa.**
+
+| Kiểm tra thực tế | Kết quả |
+|---|---|
+| `cd app; .\gradlew.bat --no-daemon clean test bootJar` | BUILD SUCCESSFUL in 1m 10s; 8 task thực thi. XML: 3 test, 0 failures, 0 errors, 0 skipped; timestamp `2026-12-02T07:16:57`. |
+| `docker build --no-cache --progress=plain --build-arg APP_VERSION=release-2 -t shoplite-release-check app` | Exit=0; Gradle trong Docker BUILD SUCCESSFUL in 2m 45s, 4 task thực thi. Chứng minh target mặc định vẫn build được từ source. |
+| `docker build --no-cache --progress=plain --target release --build-arg APP_VERSION=release-2 -t shoplite-release-package-check app` | Exit=0; log có COPY JAR ở target release, không có lệnh gradlew, tải Gradle hoặc request Maven dependency. |
+| Kích thước `docker image ls` | Cả `shoplite-release-check` và `shoplite-release-package-check` đều 212 MB. Inspect Size lần lượt 88665565 và 88665629 byte; cả hai User=shop. |
+| Chạy image target release: `docker run -d --name shoplite-release2-package-smoke -e SPRING_PROFILES_ACTIVE=local -p 127.0.0.1:18082:8080 shoplite-release-package-check` | Khởi động độc lập, profile local/H2, không truyền APP_VERSION lúc run. `docker exec ... id` trả uid=100(shop), gid=101(shop). |
+| HTTP trên `127.0.0.1:18082` | Products HTTP 200 `[]`; health/db UP, database H2; `/api/version` trả `{"version":"release-2"}`. |
+| SHA-256 JAR runner và JAR bên trong image target release | Trùng chính xác: `2a4b8723f3d5091f53f26672740a418a58756ff7fedf8e1b0b3b3f309c5b55c0`. |
+| Chạy image build source mặc định trên `127.0.0.1:18083` | Profile local/H2, health/db UP, version release-2; uid=100(shop), gid=101(shop). |
+| `docker compose -f junior/docker-compose.yml up -d --build --wait --wait-timeout 180` | PASS với volume hiện có, không xóa volume/dữ liệu. Đầu phiên không có container Junior đang chạy, chỉ còn volume; đã khởi động lại đủ ba service để kiểm tra hồi quy. |
+| Inspect và HTTP Junior sau build Dockerfile mới | db/app healthy; cả ba running, RestartCount=0, unless-stopped; app User=shop, Memory=536870912; app/db không publish port, proxy 8080→80. Products HTTP 200 `[]`; health PostgreSQL/db UP. |
+| `actionlint .github/workflows/release.yml` qua container rhysd/actionlint | Mã 0, không có lỗi workflow. Test vẫn bắt buộc thành công trước push; target release giữ APP_VERSION và cả hai tag. |
+| Git diff, file bảo vệ và tag cũ | Chỉ 4 file thay đổi: Dockerfile, .dockerignore, release.yml, bai_lam.md. Java/test/build.gradle/Wrapper/CI/Junior Compose không thay đổi; .env và JAR không được Git theo dõi; release-1 giữ nguyên SHA. |
+
+Phép thử HTTP đầu dùng `localhost` trong khi port tạm chỉ bind `127.0.0.1` đã hết thời gian chờ. Đọc log và gọi health bên trong container xác nhận app UP; gọi lại qua đúng `127.0.0.1` thành công. Không sửa app để xử lý lỗi địa chỉ của phép thử.
+
+Log build mới được lưu cục bộ ở `app/.gradle/release-investigation/final-source-no-cache.log` và `final-release-target-no-cache.log` (ignored). Archive/log điều tra đầu tiên từng đặt trong `app/build` đã bị tác vụ `clean` xóa; kết quả build đầu được ghi từ output thực tế của công cụ, không tạo lại log giả. Bằng chứng mới lưu dưới `.gradle` để không bị `clean` xóa.
+
+Giữ hệ thống Junior chạy ở cổng 8080 sau kiểm thử. Hai container smoke `shoplite-release2-package-smoke` và `shoplite-release2-source-smoke` do phiên này tạo được xóa sau khi lấy bằng chứng; không xóa container/volume của project khác. Phép thử cuối không xóa hoặc làm mới volume Junior hiện có.
+
+Tag release-1 vẫn trỏ commit `6639c35ecc33da94dbb788dba1fb693918b558b2`. AI chưa commit/push/tạo tag release-2, chưa rerun Actions, chưa push image hoặc đổi visibility package. Chỉ đổi DO-J5 sang PASS sau khi run release-2 xanh thật; DO-J6/JA3/JA4 còn cần kiểm chứng package/tag/image GHCR như hướng dẫn ở trên.

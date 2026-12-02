@@ -1,5 +1,9 @@
 .gradle
-build
+# Chỉ đưa JAR đã kiểm thử vào context cho target release; bỏ các output/cache khác.
+build/*
+!build/libs
+build/libs/*
+!build/libs/shoplite.jar
 .git
 .idea
 *.iml
